@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lottery888 v9.6 - Full Analytics Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f1f3f5; color: #333; }
+        .main-header { background: #ffffff; border-bottom: 3px solid #ff8c00; padding: 12px 0; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .main-header h1 { font-size: 2rem; font-weight: 800; color: #212529; margin: 0; letter-spacing: 2px; }
+        .main-header h1 span { color: #ff8c00; }
+
+        .group-btn { cursor: pointer; border: none; color: white; transition: 0.2s; height: 65px; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .group-active { outline: 4px solid #212529; transform: scale(1.05); z-index: 10; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        .bg-g1, .bg-g2 { background-color: #198754; } 
+        .bg-g3 { background-color: #ffc107; color: #000; }
+        .bg-g4 { background-color: #dc3545; } 
+        .bg-g5 { background-color: #fd7e14; } 
+        .bg-g6 { background-color: #6c757d; }
+        
+        .input-huge { font-size: 2.2rem !important; font-weight: bold; height: 75px !important; text-align: center; border: 2px solid #ced4da; border-radius: 12px; color: #212529; }
+        .input-huge:focus { box-shadow: 0 0 12px rgba(13, 110, 253, 0.15); border-color: #0d6efd; outline: none; }
+        
+        .btn-quick { border: 2px solid transparent; transition: 0.2s; margin-bottom: 5px; }
+        .card-custom { background: white; border-radius: 15px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: none; height: 100%; }
+        .scroll-area { overflow-y: auto; scrollbar-width: thin; }
+        .scroll-risk { max-height: 400px; }
+        .scroll-temp { max-height: 380px; }
+        .scroll-history { max-height: 400px; }
+        
+        .bill-history-card { border-left: 5px solid #0d6efd; background: #f8f9fa; margin-bottom: 8px; padding: 10px; border-radius: 8px; font-size: 0.85rem; }
+        .clickable-num { color: #0d6efd; text-decoration: underline; cursor: pointer; font-weight: bold; font-size: 1.4rem; }
+
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+        .toast-custom { display: none; background-color: #198754; color: white; padding: 12px 20px; border-radius: 8px; animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        /* แผงสรุป ขาว-ฟ้า */
+        .profit-panel { background: #ffffff; border: 2px solid #e1f0ff; border-radius: 15px; padding: 20px; margin-top: 20px; }
+        .stat-card-blue { background: #f0f8ff; border-radius: 12px; padding: 12px; border: 1px solid #d0e7ff; height: 100%; }
+        .stat-card-title { font-size: 0.75rem; font-weight: bold; color: #5a8bbd; margin-bottom: 5px; text-transform: uppercase; text-align: center; }
+        .stat-card-val { font-size: 1.3rem; font-weight: 800; color: #0d6efd; text-align: center; }
+        
+        .summary-table { width: 100%; font-size: 0.85rem; }
+        .summary-table td { padding: 3px 0; border-bottom: 1px solid #eef6ff; }
+        .summary-table td:last-child { text-align: right; font-weight: bold; color: #0d6efd; }
+
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="toast-container">
+    <div id="saveToast" class="toast-custom"><i class="bi bi-check-circle-fill me-2"></i> บันทึกสำเร็จ!</div>
+</div>
+
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">ยอดขายแยกตามห้อง: <span id="modalNum"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0 text-center">
+                <table class="table table-striped m-0">
+                    <thead class="table-light">
+                        <tr><th>ห้อง (กลุ่ม)</th><th>ยอดขาย</th><th>จ่ายสูงสุด</th></tr>
+                    </thead>
+                    <tbody id="modalBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<header class="main-header no-print text-center">
+    <div class="container">
+        <h1>LOTTERY<span>888</span></h1>
+        <p class="mb-0 fw-bold small text-muted text-uppercase">Premium System v9.6</p>
+    </div>
+</header>
+
+<div class="container-fluid no-print px-4">
+    <div class="row g-2 mb-3 text-center">
+        <div class="col-4 col-md-2" onclick="setGroup(1, 70, 500, 100, 0)"><div id="g1" class="group-btn bg-g1 group-active fw-bold">ห้อง 1<br><small>70/500/100</small></div></div>
+        <div class="col-4 col-md-2" onclick="setGroup(2, 70, 500, 100, 0)"><div id="g2" class="group-btn bg-g1 fw-bold">ห้อง 2<br><small>70/500/100</small></div></div>
+        <div class="col-4 col-md-2" onclick="setGroup(3, 70, 500, 100, 0)"><div id="g3" class="group-btn bg-g3 fw-bold">ห้อง 3<br><small>70/500/100</small></div></div>
+        <div class="col-4 col-md-2" onclick="setGroup(4, 95, 800, 120, 0)"><div id="g4" class="group-btn bg-g4 fw-bold">ห้อง 4<br><small>95/800/120</small></div></div>
+        <div class="col-4 col-md-2" onclick="setGroup(5, 95, 750, 120, 0)"><div id="g5" class="group-btn bg-g5 fw-bold">ห้อง 5<br><small>95/750/120</small></div></div>
+        <div class="col-4 col-md-2" onclick="setGroup(6, 95, 700, 120, 0)"><div id="g6" class="group-btn bg-g6 fw-bold">ห้อง 6<br><small>95/700/120</small></div></div>
+    </div>
+
+    <div class="row g-3 mb-4 text-center">
+        <div class="col-lg-5 text-start">
+            <div class="card-custom border-top border-primary border-5">
+                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-keyboard"></i> คีย์เลข: <span id="curGroupLabel">ห้อง 1</span></h5>
+                <div class="row g-2 mb-2">
+                    <div class="col-8"><input type="number" id="num" class="form-control input-huge" placeholder="000" autofocus></div>
+                    <div class="col-4"><input type="number" id="amt" class="form-control input-huge" placeholder="บาท"></div>
+                </div>
+                <div class="text-end mb-3"><input type="checkbox" id="lockPrice" class="lock-check"><label for="lockPrice" class="lock-label fw-bold">ล็อคราคา</label></div>
+                
+                <div class="row g-2 mb-3">
+                    <div class="col-6"><select id="type" class="form-select form-select-lg fw-bold"><option value="2ตัว">2 ตัว</option><option value="3ตัวตรง">3 ตัวตรง</option><option value="3ตัวโต๊ด">3 ตัวโต๊ด</option></select></div>
+                    <div class="col-6"><select id="pos" class="form-select form-select-lg fw-bold text-primary"><option value="บน">บน</option><option value="ล่าง">ล่าง</option></select></div>
+                </div>
+
+                <div class="row g-1 mb-1 text-center">
+                    <div class="col-3"><button class="btn btn-warning btn-xs-custom w-100 fw-bold shadow-sm" onclick="quick6Reverse()">6กลับ</button></div>
+                    <div class="col-3"><button class="btn btn-info btn-xs-custom w-100 fw-bold text-black shadow-sm" onclick="quick19Doors()">รูด</button></div>
+                    <div class="col-3"><button class="btn btn-success btn-xs-custom w-100 fw-bold shadow-sm" style="background-color: #198754 !important;" onclick="quick38Doors()">รูด บ/ล</button></div>
+                    <div class="col-3"><button class="btn btn-xs-custom w-100 fw-bold shadow-sm" style="background-color: #6f42c1; color:white;" onclick="quickStraightTodd()">ตรง+โต๊ด</button></div>
+                </div>
+                <div class="row g-1 mb-3 text-center">
+                    <div class="col-4"><button class="btn btn-primary btn-xs-custom w-100 fw-bold shadow-sm" onclick="quickDoubleSweep()">รูดเบิ้ล</button></div>
+                    <div class="col-4"><button class="btn btn-danger btn-xs-custom w-100 fw-bold shadow-sm" onclick="quickTopDownBack()">บ/ล กลับ</button></div>
+                    <div class="col-4"><button class="btn btn-dark btn-xs-custom w-100 fw-bold shadow-sm" onclick="quickReverseSingle()">กลับ</button></div>
+                </div>
+
+                <button class="btn btn-primary w-100 btn-lg fw-bold mb-2 py-3 fs-4 shadow-sm" onclick="addEntry()">+ เพิ่มเลข</button>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success flex-grow-1 fw-bold py-2 fs-5 shadow-sm" onclick="saveBill()">💾 บันทึก Cloud</button>
+                    <button class="btn btn-outline-primary btn-sm px-3 shadow-sm" onclick="loadData()"><i id="refIcon" class="bi bi-arrow-clockwise fs-5"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card-custom border-top border-dark border-5">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold m-0 text-dark">รายการในบิลนี้</h5>
+                    <div class="h4 m-0 text-success fw-bold">รวม: <span id="tempTotal">0</span>.-</div>
+                </div>
+                <div class="table-responsive scroll-area scroll-temp">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light sticky-top">
+                            <tr><th>เลข</th><th>ประเภท</th><th>ยอด</th><th class="text-danger">จ่ายสูงสุด</th><th>ลบ</th></tr>
+                        </thead>
+                        <tbody id="tempTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4 text-center">
+        <div class="col-lg-8">
+            <div class="card-custom border-top border-danger border-5">
+                <div class="row g-2 mb-3 align-items-center">
+                    <div class="col-md-4"><h5 class="fw-bold text-danger m-0">วิเคราะห์ยอดขายต่อเลข</h5></div>
+                    <div class="col-md-5 text-start"><input type="text" id="smartSearch" class="form-control form-control-sm" placeholder="ค้นหาตัวเลข..." oninput="filterRiskTable()"></div>
+                    <div class="col-md-3 text-end">
+                        <button class="btn btn-outline-success btn-sm me-1" onclick="exportToExcel()">Excel</button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="exportToPDF()">PDF</button>
+                    </div>
+                </div>
+                <div class="table-responsive scroll-area scroll-risk">
+                    <table class="table table-bordered align-middle" id="riskTableMain">
+                        <thead class="table-dark sticky-top">
+                            <tr><th>เลข (กดดูแยกห้อง)</th><th>ประเภท</th><th>ยอดขาย (บาท)</th><th class="text-warning">จ่ายสูงสุด</th></tr>
+                        </thead>
+                        <tbody id="riskTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card-custom border-top border-secondary border-5 text-start">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold m-0 text-muted">ประวัติ Cloud</h5>
+                    <button class="btn btn-outline-danger btn-sm" onclick="clearAllCloud()">ล้างงวด</button>
+                </div>
+                <input type="text" id="historySearchInput" class="form-control form-control-sm mb-2" placeholder="ค้นหาบิล..." oninput="updateEverything()">
+                <div id="historyList" class="scroll-area scroll-history"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-5 text-center">
+        <div class="col-12">
+            <div class="profit-panel shadow-sm">
+                <h4 class="fw-bold text-primary mb-4">📈 แผงสรุปยอดขายและผลประกอบการ</h4>
+                <div class="row g-3 text-start">
+                    <div class="col-lg-2">
+                        <div class="stat-card-blue h-100">
+                            <div class="stat-card-title">เลขที่ออก</div>
+                            <div class="mb-2">
+                                <label class="small text-muted">บน (3 ตัว)</label>
+                                <input type="number" id="winTop" class="form-control form-control-sm text-center fw-bold" placeholder="000" oninput="calculateProfit()">
+                            </div>
+                            <div class="mb-2">
+                                <label class="small text-muted">บน (2 ตัวท้าย)</label>
+                                <input type="number" id="winTop2" class="form-control form-control-sm text-center fw-bold text-primary" placeholder="00" oninput="calculateProfit()">
+                            </div>
+                            <div class="mb-2">
+                                <label class="small text-muted">โต๊ด (3 ตัว)</label>
+                                <input type="number" id="winTodd" class="form-control form-control-sm text-center fw-bold text-info" placeholder="000" oninput="calculateProfit()">
+                            </div>
+                            <div>
+                                <label class="small text-muted">ล่าง (2 ตัว)</label>
+                                <input type="number" id="winBottom" class="form-control form-control-sm text-center fw-bold text-success" placeholder="00" oninput="calculateProfit()">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3">
+                        <div class="stat-card-blue">
+                            <div class="stat-card-title">ยอดขายแยกห้อง</div>
+                            <table class="summary-table">
+                                <tr><td>ห้อง 1</td><td id="gs1">0</td></tr>
+                                <tr><td>ห้อง 2</td><td id="gs2">0</td></tr>
+                                <tr><td>ห้อง 3</td><td id="gs3">0</td></tr>
+                                <tr><td>ห้อง 4</td><td id="gs4">0</td></tr>
+                                <tr><td>ห้อง 5</td><td id="gs5">0</td></tr>
+                                <tr><td>ห้อง 6</td><td id="gs6">0</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-lg-3">
+                        <div class="stat-card-blue">
+                            <div class="stat-card-title">ยอดขายแยกประเภท</div>
+                            <table class="summary-table">
+                                <tr><td>3 ตัวตรง</td><td id="typeS1">0</td></tr>
+                                <tr><td>3 ตัวโต๊ด</td><td id="typeS2">0</td></tr>
+                                <tr><td>2 ตัวบน</td><td id="typeS3">0</td></tr>
+                                <tr><td>2 ตัวล่าง</td><td id="typeS4">0</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="row g-2 h-100">
+                            <div class="col-6">
+                                <div class="stat-card-blue d-flex flex-column justify-content-center">
+                                    <div class="stat-card-title">ยอดขายรวม</div>
+                                    <div class="stat-card-val" id="statTotalSales">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-card-blue d-flex flex-column justify-content-center">
+                                    <div class="stat-card-title text-danger">จ่ายรางวัลจริง</div>
+                                    <div class="stat-card-val text-danger" id="statTotalPayout">0</div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div id="profitBox" class="stat-card-blue border-primary d-flex flex-column justify-content-center">
+                                    <div class="stat-card-title">กำไรคงเหลือสุทธิ</div>
+                                    <div class="stat-card-val" id="statNetProfit" style="font-size: 2rem;">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwx9KqT919MOC7Rp1Lj3GguoWo3kMjAiqxGd0uRqgZtqxC3ENbCwEiOiij6Kk-3p69T/exec';
+    let tempEntries = []; let savedBills = []; 
+    let curG = { id: 1, r2: 70, r3: 500, rt: 100, ds: 0 }; 
+
+    function showToast() {
+        const toast = document.getElementById('saveToast');
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 3000);
+    }
+
+    function setActiveQuickBtn(btnId) {
+        document.querySelectorAll('.btn-quick').forEach(b => b.classList.remove('btn-quick-active'));
+        if(btnId) document.getElementById(btnId).classList.add('btn-quick-active');
+    }
+
+    function setGroup(id, r2, r3, rt, ds) {
+        curG = { id: parseInt(id), r2, r3, rt, ds };
+        document.getElementById('curGroupLabel').innerText = 'ห้อง ' + id;
+        document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('group-active'));
+        document.getElementById('g' + id).classList.add('group-active');
+    }
+
+    function validateInput(num, amt, type) {
+        if (isNaN(amt) || amt <= 0) { alert("ระบุราคา"); return false; }
+        if (!num) { alert("ระบุเลข"); return false; }
+        if (type === '2ตัว' && num.length !== 2) { alert("2 ตัว ต้องมี 2 หลัก"); return false; }
+        if ((type === '3ตัวตรง' || type === '3ตัวโต๊ด') && num.length !== 3) { alert("3 ตัว ต้องมี 3 หลัก"); return false; }
+        return true;
+    }
+
+    function addEntry() {
+        const ni = document.getElementById('num'), ai = document.getElementById('amt');
+        const num = ni.value, amt = parseFloat(ai.value);
+        const t = document.getElementById('type').value, p = document.getElementById('pos').value;
+        if(!validateInput(num, amt, t)) return;
+        let rate = (t === '2ตัว') ? curG.r2 : (t === '3ตัวตรง' ? curG.r3 : curG.rt);
+        tempEntries.push({ id: Date.now()+Math.random(), gId: curG.id, num, amt, type: t, pos: p, payout: amt*rate });
+        renderTemp();
+        ni.value = ''; if (!document.getElementById('lockPrice').checked) ai.value = '';
+        ni.focus();
+    }
+
+    function renderTemp() {
+        const tbody = document.getElementById('tempTable'); tbody.innerHTML = ''; let total = 0;
+        tempEntries.forEach(e => { 
+            total += e.amt; 
+            tbody.innerHTML += `<tr><td class="fw-bold">${e.num}</td><td><small>${e.type}${e.pos}</small></td><td class="fw-bold">${e.amt}</td><td class="text-danger fw-bold">${e.payout.toLocaleString()}</td><td><i class="bi bi-trash text-muted cursor-pointer" onclick="deleteTemp(${e.id})"></i></td></tr>`; 
+        });
+        document.getElementById('tempTotal').innerText = total.toLocaleString();
+    }
+
+    function deleteTemp(id) { tempEntries = tempEntries.filter(e => e.id !== id); renderTemp(); }
+
+    // คีย์ลัด
+    function quickDoubleSweep() {
+        const amt = parseFloat(document.getElementById('amt').value); if (isNaN(amt) || amt <= 0) return alert("ระบุราคา");
+        const t = document.getElementById('type').value, p = document.getElementById('pos').value;
+        ["00","11","22","33","44","55","66","77","88","99"].forEach(d => {
+            let rate = (t === '2ตัว') ? curG.r2 : (t === '3ตัวตรง' ? curG.r3 : curG.rt);
+            tempEntries.push({ id: Date.now()+Math.random(), gId: curG.id, num: d, amt, type: t, pos: p, payout: amt*rate });
+        });
+        renderTemp();
+    }
+
+    function quickStraightTodd() {
+        const num = document.getElementById('num').value, amt = parseFloat(document.getElementById('amt').value);
+        if (num.length !== 3 || isNaN(amt) || amt <= 0) return alert("เลข 3 หลักและราคา");
+        tempEntries.push({ id: Date.now(), gId: curG.id, num, amt, type: "3ตัวตรง", pos: "บน", payout: amt*curG.r3 });
+        tempEntries.push({ id: Date.now()+1, gId: curG.id, num, amt, type: "3ตัวโต๊ด", pos: "บน", payout: amt*curG.rt });
+        renderTemp(); document.getElementById('num').value = '';
+    }
+
+    function quick6Reverse() {
+        const num = document.getElementById('num').value, amt = parseFloat(document.getElementById('amt').value);
+        if (num.length !== 3 || isNaN(amt) || amt <= 0) return alert("เลข 3 หลักและราคา");
+        const res = [];
+        const p = (a, m = []) => { if (a.length === 0) res.push(m.join('')); else for (let i=0; i<a.length; i++) { let c=[...a]; let n=c.splice(i,1); p(c, m.concat(n)); } };
+        p(num.split(''));
+        [...new Set(res)].forEach(n => tempEntries.push({ id: Date.now()+Math.random(), gId: curG.id, num: n, amt, type: "3ตัวตรง", pos: "บน", payout: amt*curG.r3 }));
+        renderTemp(); document.getElementById('num').value = '';
+    }
+
+    function quick19Doors() {
+        const num = document.getElementById('num').value, amt = parseFloat(document.getElementById('amt').value);
+        if (num.length !== 1 || isNaN(amt) || amt <= 0) return alert("เลข 1 หลักและราคา");
+        const pos = document.getElementById('pos').value;
+        for (let i = 0; i <= 9; i++) { [num+i, i+num].filter((v, idx, a) => a.indexOf(v)===idx).forEach(n => tempEntries.push({ id: Date.now()+Math.random(), gId: curG.id, num: n, amt, type: "2ตัว", pos, payout: amt*curG.r2 })); }
+        renderTemp(); document.getElementById('num').value = '';
+    }
+
+    function quick38Doors() {
+        const num = document.getElementById('num').value, amt = parseFloat(document.getElementById('amt').value);
+        if (num.length !== 1 || isNaN(amt) || amt <= 0) return alert("เลข 1 หลักและราคา");
+        for (let i = 0; i <= 9; i++) { [num+i, i+num].filter((v, idx, a) => a.indexOf(v)===idx).forEach(n => {
+            ["บน","ล่าง"].forEach(p => tempEntries.push({ id: Date.now()+Math.random(), gId: curG.id, num: n, amt, type: "2ตัว", pos: p, payout: amt*curG.r2 }));
+        }); }
+        renderTemp(); document.getElementById('num').value = '';
+    }
+
+    function quickTopDownBack() {
+        const num = document.getElementById('num').value, amt = parseFloat(document.getElementById('amt').value);
+        if (num.length !== 2 || isNaN(amt) || amt <= 0) return alert("เลข 2 หลักและราคา");
+        const rev = num.split('').reverse().join('');
+        [...new Set([num, rev])].forEach(n => { ["บน", "ล่าง"].forEach(p => tempEntries.push({ id: Date.now()+Math.random(), gId: curG.id, num: n, amt, type: "2ตัว", pos: p, payout: amt*curG.r2 })); });
+        renderTemp(); document.getElementById('num').value = '';
+    }
+
+    function quickReverseSingle() {
+        const num = document.getElementById('num').value, amt = parseFloat(document.getElementById('amt').value);
+        const t = document.getElementById('type').value, pos = document.getElementById('pos').value;
+        if (!validateInput(num, amt, t)) return;
+        const rev = num.split('').reverse().join('');
+        let r = (t === '2ตัว') ? curG.r2 : (t === '3ตัวตรง' ? curG.r3 : curG.rt);
+        tempEntries.push({ id: Date.now(), gId: curG.id, num, amt, type: t, pos, payout: amt*r });
+        if (num !== rev) tempEntries.push({ id: Date.now()+1, gId: curG.id, num: rev, amt, type: t, pos, payout: amt*r });
+        renderTemp(); document.getElementById('num').value = '';
+    }
+
+    // Cloud Logic
+    async function saveBill() {
+        if (tempEntries.length === 0) return;
+        const cid = "L_" + Date.now();
+        const entries = [...tempEntries];
+        const total = entries.reduce((s, e) => s + e.amt, 0);
+        savedBills.push({ id: cid, gId: curG.id, net: total, time: "ซิงค์...", items: entries, syncing: true });
+        tempEntries = []; renderTemp(); updateEverything(); showToast();
+        const data = { id: Date.now(), gId: curG.id, time: new Date().toLocaleString('th-TH'), numbers: entries.map(i => `${i.num}=${i.amt}`).join(', '), totalAmt: total, totalNet: total, totalPayout: entries.reduce((s, e) => s + e.payout, 0), details: JSON.stringify(entries) };
+        fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data) }).then(() => {
+            const b = savedBills.find(x => x.id === cid); if(b) { b.syncing = false; b.time = new Date().toLocaleTimeString('th-TH'); }
+            updateEverything();
+        });
+    }
+
+    async function loadData() {
+        const icon = document.getElementById('refIcon'); icon.classList.add('spin');
+        try {
+            const res = await fetch(SCRIPT_URL); const data = await res.json();
+            savedBills = data.filter(r => r.ID).map(r => {
+                let its = []; try { its = JSON.parse(r.Details_JSON || '[]'); } catch(e) {}
+                let val = parseFloat(r.Total_Net || r.Total_Amt || 0);
+                if(val === 0) val = its.reduce((s, i) => s + (parseFloat(i.amt) || 0), 0);
+                return { id: r.ID, gId: parseInt(r.Group || 1), net: val, time: r.Time || '', items: its, syncing: false };
+            });
+            updateEverything();
+        } catch (e) { console.error("Cloud Error"); }
+        icon.classList.remove('spin');
+    }
+
+    function updateEverything() {
+        const riskMap = {};
+        const kw = document.getElementById('historySearchInput').value.toLowerCase();
+        const hist = document.getElementById('historyList'); hist.innerHTML = '';
+        let gSales = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+
+        savedBills.forEach(b => {
+            gSales[b.gId] += b.net;
+            b.items.forEach(item => { 
+                const key = `${item.num}|${item.type}|${item.pos}`; 
+                if (!riskMap[key]) riskMap[key] = { num: item.num, type: item.type+item.pos, amt: 0, pay: 0, groups: {} }; 
+                riskMap[key].amt += (parseFloat(item.amt) || 0);
+                riskMap[key].pay += (parseFloat(item.payout) || 0);
+                if (!riskMap[key].groups[b.gId]) riskMap[key].groups[b.gId] = { amt: 0, pay: 0 };
+                riskMap[key].groups[b.gId].amt += (parseFloat(item.amt) || 0);
+                riskMap[key].groups[b.gId].pay += (parseFloat(item.payout) || 0);
+            });
+        });
+
+        for(let i=1; i<=6; i++) document.getElementById(`gs${i}`).innerText = gSales[i].toLocaleString();
+
+        window.fullRiskData = Object.values(riskMap).sort((a,b) => b.amt - a.amt);
+        filterRiskTable();
+        
+        savedBills.slice().reverse().forEach(b => { 
+            const s = b.items.map(i => i.num+'='+i.amt).join(', ');
+            if(b.id.toString().includes(kw) || s.toLowerCase().includes(kw)) {
+                hist.innerHTML += `<div class="bill-history-card shadow-sm ${b.syncing ? 'syncing' : ''}">
+                    <div class="d-flex justify-content-between fw-bold text-primary"><span>#${b.id.toString().slice(-4)} (ห้อง ${b.gId})</span>${b.syncing ? '' : `<i class="bi bi-trash text-danger cursor-pointer" onclick="deleteBillCloud('${b.id}')"></i>`}</div>
+                    <div class="text-dark text-truncate my-1">${s}</div>
+                    <div class="text-end text-muted small">${b.time}</div>
+                </div>`; 
+            }
+        });
+        calculateProfit();
+    }
+
+    function filterRiskTable() {
+        const kw = document.getElementById('smartSearch').value.toLowerCase();
+        const tbody = document.getElementById('riskTableBody'); tbody.innerHTML = '';
+        window.fullRiskData.forEach((it, idx) => { 
+            if (it.num.includes(kw)) { 
+                tbody.innerHTML += `<tr><td><span class="clickable-num" onclick="showRiskDetail(${idx})">${it.num}</span></td><td><small>${it.type}</small></td><td class="text-end fw-bold text-primary">${it.amt.toLocaleString()}</td><td class="text-end text-danger fw-bold">${it.pay.toLocaleString()}</td></tr>`; 
+            } 
+        });
+    }
+
+    function showRiskDetail(idx) {
+        const it = window.fullRiskData[idx];
+        document.getElementById('modalNum').innerText = it.num + " (" + it.type + ")";
+        const mb = document.getElementById('modalBody'); mb.innerHTML = '';
+        Object.keys(it.groups).sort().forEach(gId => {
+            const g = it.groups[gId];
+            mb.innerHTML += `<tr><td class="fw-bold">ห้อง ${gId}</td><td class="text-end text-primary">${g.amt.toLocaleString()}</td><td class="text-end text-danger fw-bold">${g.pay.toLocaleString()}</td></tr>`;
+        });
+        new bootstrap.Modal(document.getElementById('detailModal')).show();
+    }
+
+    function calculateProfit() {
+        const wT = document.getElementById('winTop').value;
+        const wT2 = document.getElementById('winTop2').value;
+        const wTodd = document.getElementById('winTodd').value;
+        const wB = document.getElementById('winBottom').value;
+        let tS = 0, tP = 0, sT = { t3: 0, t3t: 0, t2u: 0, t2l: 0 }; 
+
+        savedBills.forEach(b => {
+            tS += (parseFloat(b.net) || 0);
+            b.items.forEach(it => {
+                const a = parseFloat(it.amt) || 0;
+                if(it.type === "3ตัวตรง") sT.t3 += a;
+                if(it.type === "3ตัวโต๊ด") sT.t3t += a;
+                if(it.type === "2ตัว" && it.pos === "บน") sT.t2u += a;
+                if(it.type === "2ตัว" && it.pos === "ล่าง") sT.t2l += a;
+
+                if (wB && it.type === "2ตัว" && it.pos === "ล่าง" && it.num === wB) tP += (parseFloat(it.payout) || 0);
+                if (wT2 && it.type === "2ตัว" && it.pos === "บน" && it.num === wT2) tP += (parseFloat(it.payout) || 0);
+                if (wT && it.type === "3ตัวตรง" && it.pos === "บน" && it.num === wT) tP += (parseFloat(it.payout) || 0);
+                if (wTodd && it.type === "3ตัวโต๊ด" && it.pos === "บน") {
+                    const sw = wTodd.split('').sort().join(''), sn = it.num.split('').sort().join('');
+                    if (sw === sn) tP += (parseFloat(it.payout) || 0);
+                }
+            });
+        });
+
+        document.getElementById('typeS1').innerText = sT.t3.toLocaleString();
+        document.getElementById('typeS2').innerText = sT.t3t.toLocaleString();
+        document.getElementById('typeS3').innerText = sT.t2u.toLocaleString();
+        document.getElementById('typeS4').innerText = sT.t2l.toLocaleString();
+        document.getElementById('statTotalSales').innerText = tS.toLocaleString();
+        document.getElementById('statTotalPayout').innerText = tP.toLocaleString();
+        const p = tS - tP; document.getElementById('statNetProfit').innerText = p.toLocaleString();
+        const box = document.getElementById('profitBox');
+        if(p > 0) { box.style.background = "#e8f5e9"; document.getElementById('statNetProfit').style.color = "#2e7d32"; }
+        else if(p < 0) { box.style.background = "#ffebee"; document.getElementById('statNetProfit').style.color = "#c62828"; }
+        else { box.style.background = "#f0f7ff"; document.getElementById('statNetProfit').style.color = "#0d6efd"; }
+    }
+
+    function exportToExcel() { XLSX.writeFile(XLSX.utils.table_to_book(document.getElementById("riskTableMain")), "Report.xlsx"); }
+    function exportToPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Reports", 14, 15); doc.autoTable({ html: '#riskTableMain', startY: 20 }); doc.save("Report.pdf"); }
+    async function deleteBillCloud(id) { if(confirm("ลบบิล?")) { await fetch(`${SCRIPT_URL}?deleteId=${id}`); await loadData(); } }
+    async function clearAllCloud() { if(confirm("⚠️ ล้างงวดทั้งหมด?")) { await fetch(`${SCRIPT_URL}?action=clearAll`); location.reload(); } }
+    window.onload = loadData;
+</script>
+</body>
+</html>
